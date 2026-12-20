@@ -1,42 +1,45 @@
-# CaseTrace
+# Counterfactual consistency in rule-based review
 
-CaseTrace is a visual fraud/compliance review workspace for turning messy onboarding cases into evidence-backed recommendations, rule traces, counterfactuals, and audit-ready packets.
+A reviewer asks what would happen if a watchlist match cleared. One rule says the case could pass. A separate rule still requires escalation. Which answer reaches the applicant?
 
-If you want the practical walkthrough for what to click and how to present it, start with [docs/demo-guide.md](/Users/apple/Projects/CaseTrace/docs/demo-guide.md).
+The [synthetic cases](src/lib/cases.ts) carry scores, documents and evidence links. The [policy](src/lib/) routes a case and generates proposed changes in two separate functions.
 
-If you want the endgame sourcing plan for datasets, registries, and API candidates, use [docs/data-sources.md](/Users/apple/Projects/CaseTrace/docs/data-sources.md).
+```text
+                 current record
+                  /           \\
+        chooseAction      buildCounterfactuals
+              |                     |
+        current route         suggested edit
+                                    |
+                         apply to a fresh copy
+                                    |
+                          rerun the full policy
+                                    |
+                       compare with promised route
+```
 
-If you want a full recording script for a longer walkthrough, use [docs/youtube-script-10min.md](/Users/apple/Projects/CaseTrace/docs/youtube-script-10min.md).
+The last three steps are a proposed consistency check. The current suggestions are written by hand. The application consumes supplied scores. It does not train a fraud model.
 
-## What is in this first build
+## A counterexample to work through
 
-- Synthetic queue of onboarding and watchlist-review cases
-- Rule-backed recommendation engine with human-in-the-loop actions
-- Entity graph, evidence timeline, recommendation card, and audit packet view
-- Validation loop section showing deterministic replay and evidence citation discipline
+Open [ct-002](src/lib/cases.ts). Keep the fraud score and device count fixed. Increase `sanctionsMatch` to 0.8, read the first suggested outcome, then change the match to 0.1 and trace `chooseAction` again. Which other conditions still apply?
 
-## Stack
+Replaying an edit can establish what the policy would output. Estimating what the edit would do to actual fraud requires a different study.
 
-- Next.js
-- React
-- TypeScript
-- Custom CSS
+## Study sequence
 
-## Run locally
+1. List each rule, the fields it reads and the order in which it can return.
+2. Represent a proposed change as a typed edit. Require the displayed route to equal the route obtained by replay.
+3. Vary two flags together. Keep examples where each edit alone fails but the pair succeeds.
+4. Change one policy threshold. Identify which explanations and saved reviews are now stale.
 
-```bash
-npm install
+## Local walkthrough
+
+```sh
+npm ci
 npm run dev
 ```
 
-Then open `http://localhost:3000`.
+Open [localhost:3000](http://localhost:3000). Inspect the queue, evidence timeline, rule trace and review packet.
 
-## Project framing
-
-The product thesis is simple:
-
-1. AI explores evidence.
-2. Rules verify constraints.
-3. Humans decide.
-
-This repo is intentionally self-contained so the demo works without private data or third-party keys.
+[Demo guide](docs/demo-guide.md) · [Source planning](docs/data-sources.md)
